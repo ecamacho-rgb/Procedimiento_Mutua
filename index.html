@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Camino Interactivo - Protocolo Llamadas Servicio Lunas (Mutua Madrileña)</title>
+<style>
+  :root{
+    --blue:#0d6efd; --softblue:#42A5F5; --dark:#243447; --muted:#6b7280; --bg:#f4f7fa;
+    --card:#ffffff; --accent:#07a3ff; --danger:#dc3545; --success:#198754;
+  }
+  *{box-sizing:border-box}
+  body{font-family:Inter, "Segoe UI", Roboto, Playfair Display; margin:0; background:var(--bg); color:var(--dark)}
+  header{padding:28px 24px; text-align:center}
+  header h1{margin:0;font-size:20px}
+  header p{margin:6px 0 0;color:var(--muted)}
+  .wrap{display:flex; gap:18px; padding:18px; align-items:flex-start}
+  .panel-left{flex:0 1 66%; min-width:320px}
+  .panel-right{flex:0 1 34%; min-width:300px}
+  /* timeline path */
+  .timeline-wrap{background:linear-gradient(180deg, transparent 0, rgba(13,110,253,0.03) 100%); padding:22px; border-radius:12px; box-shadow:0 3px 18px rgba(10,20,30,0.06)}
+  .timeline{display:flex; gap:18px; align-items:center; padding:12px; overflow:auto}
+  .node{min-width:220px; background:var(--card); border-radius:12px; padding:12px; box-shadow:0 2px 8px rgba(16,24,40,0.06); position:relative; cursor:pointer; transition:transform .12s}
+  .node:hover{transform:translateY(-6px)}
+  .node .num{width:36px;height:36px;border-radius:50%; background:var(--softblue); color:white; display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:8px}
+  .node h3{margin:0;font-size:15px}
+  .node p{margin:8px 0 0;color:var(--muted);font-size:13px}
+  .node:after{content:""; position:absolute; height:3px; background:var(--accent); width:36px; right:-54px; top:24px; border-radius:2px}
+  .node:last-child:after{display:none}
+  /* details area */
+  .detail-card{margin-top:18px; background:linear-gradient(180deg,#fff,#fbfeff); border-radius:10px; padding:14px; box-shadow:0 6px 20px rgba(20,30,45,0.06)}
+  .detail-header{display:flex; justify-content:space-between; align-items:center}
+  .detail-title{font-size:16px;margin:0}
+  .locucion{background:#eef9ff;border-left:4px solid var(--blue); padding:10px;border-radius:6px; margin-top:8px; font-style:italic; color:#0b3b66}
+  .accordion{margin-top:12px}
+  .acc-item{background:#fff;border-radius:8px;padding:10px;margin-bottom:8px;border:1px solid rgba(15,23,42,0.04)}
+  .acc-item h4{margin:0; font-size:14px; display:flex; justify-content:space-between; align-items:center; cursor:pointer}
+  .acc-body{margin-top:8px; display:none; color:var(--muted); font-size:14px}
+  .btn{display:inline-block;padding:8px 12px;background:var(--blue);color:#fff;border:none;border-radius:8px;cursor:pointer;margin-right:8px}
+  .btn.secondary{background:#e6f0ff;color:var(--blue); border:1px solid rgba(13,110,253,0.12)}
+  .btn.danger{background:var(--danger);color:#fff}
+  .btn.success{background:var(--success);color:#fff}
+  .decision-row{margin-top:12px}
+  .chips{display:flex; gap:8px; flex-wrap:wrap}
+  .chip{padding:6px 10px; border-radius:999px; background:#f1f5f9; color:var(--muted); font-size:13px}
+  /* right panel */
+  .panel-right .card{background:var(--card); border-radius:10px; padding:12px; margin-bottom:12px; box-shadow:0 2px 10px rgba(12,20,30,0.04)}
+  .small{font-size:13px;color:var(--muted)}
+  .checklist{margin-top:8px}
+  .checklist label{display:flex; gap:8px; align-items:center; padding:6px 0}
+  .note{background:#fff8e6;border-left:4px solid #f59e0b;padding:10px;border-radius:6px;color:#7a4b00;margin-top:10px}
+  /* modal */
+  .modal{position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(3,7,18,0.45); z-index:999}
+  .modal .box{width:min(820px,96%); background:white; border-radius:10px; padding:18px; max-height:90vh; overflow:auto}
+  .footer-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:12px}
+  /* new: checklist block under details */
+  .detail-checklist{margin-top:12px; background:#ffffff; border:1px solid rgba(15,23,42,0.06); border-radius:8px; padding:10px}
+  .progress{font-size:12px; color:var(--muted); margin:6px 0 0}
+  .nav-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+  .policy-check{background:#fff3cd;border:1px solid #ffeaa7;padding:12px;border-radius:8px;margin-top:12px}
+  /* Zonas tabla */
+  .zones-table {width:100%; border-collapse:collapse; margin:10px 0; font-size:12px}
+  .zones-table th, .zones-table td {padding:8px; text-align:left; border-bottom:1px solid #e5e7eb}
+  .zones-table th {background:#f8fafc; font-weight:600; color:var(--dark)}
+  .zones-table tr:hover {background:#f9fafb}
+  .zone-header {background:#e6f0ff !important; font-weight:700; color:var(--blue) !important}
+  .municipality-col {width:60%}
+  .postal-codes-col {width:40%}
+  @media (max-width:900px){
+    .wrap{flex-direction:column}
+    .panel-left,.panel-right{min-width:unset}
+    .node{min-width:180px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Camino Interactivo — Procedimiento Simplificado Gestión Llamadas Entrantes</h1>
+  <p>Call Center Siniestros Lunas - Mutua Madrileña (Actualizado 25/11/2025)</p>
+</header>
+
+<div class="wrap">
+  <div class="panel-left">
+    <div class="timeline-wrap">
+      <div class="timeline" id="timeline"></div>
+      <div class="detail-card" id="detailCard" style="display:none">
+        <div class="detail-header">
+          <div>
+            <h2 class="detail-title" id="detailTitle">Paso</h2>
+            <div class="small" id="detailSubtitle">Subtítulo / breve</div>
+          </div>
+          <div>
+            <button class="btn" id="copySummaryBtn">Copiar resumen</button>
+            <button class="btn secondary" id="printBtn">Imprimir</button>
+          </div>
+        </div>
+
+        <div class="locucion" id="locucionBox" style="display:none"></div>
+
+        <div class="accordion" id="accordion"></div>
+
+        <div class="detail-checklist" id="detailChecklist" style="display:none">
+          <strong>Checklist del paso</strong>
+          <div id="checklistItems" class="checklist"></div>
+          <div class="progress" id="checklistProgress"></div>
+        </div>
+
+        <div class="decision-row" id="decisionRow" style="display:none">
+          <div class="small">Decisiones rápidas:</div>
+          <div class="chips" id="decisionChips"></div>
+        </div>
+
+        <div class="policy-check" id="policyCheck" style="display:none">
+          <strong>Verificación de póliza</strong>
+          <div class="checklist">
+            <label><input type="checkbox" id="policyActive"> La póliza está en vigor</label>
+            <label><input type="checkbox" id="policyCoversGlass"> La póliza cubre lunas (excepto TERCEROS)</label>
+          </div>
+          <button class="btn success" id="verifyPolicyBtn" style="margin-top:10px">Verificar y continuar</button>
+          <div id="policyMessage" style="margin-top:10px; color:var(--danger); display:none">No se puede continuar. La póliza no cumple con los requisitos.</div>
+        </div>
+
+        <div class="nav-row">
+          <button class="btn" id="openChecklist">Checklist - Apertura de parte</button>
+          <button class="btn secondary" id="openFlow">Ver flujo completo</button>
+          <button class="btn secondary" id="openZones">Zonas Unidad Móvil</button>
+          <button class="btn" id="nextBtn">Siguiente paso</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="panel-right">
+    <div class="card">
+      <strong>Contacto urgente / datos clave</strong>
+      <div class="small" style="margin-top:8px">
+        Siniestros autos, peritos, talleres: <strong>*30914187998</strong> (9-18h)<br/>
+        Problemas con póliza: <strong>*30915365415</strong> (9-18h)<br/>
+        Solicitar grúa/asistencia: <strong>915 555 555</strong><br/>
+        Derivación especialista carrocero: <strong>5022</strong><br/>
+        Email no concertado: <strong>gestionavisos@mutua.es</strong><br/>
+        Facturas reembolso: <strong>atslunas@mutua.es</strong><br/>
+        Documentación/denuncias: <strong>documentación@mutua.es</strong>
+      </div>
+      <div class="note"><strong>Importante:</strong> Furgonetas siempre pedir foto (excepto parabrisas) / Citas viernes → Lunes tarde o Martes.</div>
+    </div>
+
+    <div class="card">
+      <strong>Daños excluidos según póliza:</strong>
+      <div class="small" style="margin-top:8px">
+        1. Daños producidos por la carga transportada.<br/>
+        2. Daños producidos al manipular algún elemento (espejo retrovisor).<br/>
+        3. Daños por intentar recuperar objeto del interior del vehículo.<br/>
+        4. Arañazos.<br/>
+        5. Deterioros por uso.<br/>
+        6. Pérdida total del vehículo.
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>Herramientas rápidas</strong>
+      <div style="margin-top:8px">
+        <button class="btn secondary" id="showLocutions">Ver locuciones comunes</button>
+        <button class="btn secondary" id="showZones">Zonas Unidad Móvil</button>
+        <button class="btn secondary" id="showPolicyTypes">Tipos de Póliza</button>
+        <button class="btn" id="exportPDF">Generar resumen imprimible</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>Checklist: Apertura de parte</strong>
+      <div class="checklist" id="basicChecklist">
+        <label><input type="checkbox" id="c1"> ¿Es el asegurado o tiene autorización?</label>
+        <label><input type="checkbox" id="c2"> Comprobar póliza en vigor (fecha / producto)</label>
+        <label><input type="checkbox" id="c3"> Tomar matrícula, NIF y código postal actual</label>
+        <label><input type="checkbox" id="c4"> Identificar tipo de luna (parabrisas/luneta/etc.)</label>
+        <label><input type="checkbox" id="c5"> Determinar reparación vs sustitución</label>
+        <label><input type="checkbox" id="c6"> Informar al cliente del taller y fecha</label>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- modal: checklist completo / flujo -->
+<div class="modal" id="modal">
+  <div class="box" id="modalBox">
+    <h3 id="modalTitle">Modal</h3>
+    <div id="modalContent" style="margin-top:10px"></div>
+    <div class="footer-actions">
+      <button class="btn secondary" onclick="closeModal()">Cerrar</button>
+      <button class="btn" id="modalCopyBtn">Copiar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- Datos del flujo (ACTUALIZADO según PDF) ---------- */
+const STEPS = [
+  {
+    id: "saludo",
+    title: "Saludo inicial",
+    subtitle: "Verificar motivo y si llama el tomador de la póliza",
+    locucion: "Grupo Mutua, servicio especialista en lunas. Buenos días/tardes, le atiende [nombre y apellido]. ¿En qué puedo ayudarle?",
+    acc: [
+      {h:"Regla fundamental", b:"SÓLO podemos proceder con la llamada si hablamos con el asegurado. Si llama el taller, indicar que debe llamar el asegurado desde el teléfono registrado en su póliza."},
+      {h:"Si motivo NO relacionado con lunas", b:"Derivar según tipo:<br/>• Siniestros autos, peritos, talleres: *30914187998 (9-18h)<br/>• Problemas con póliza: *30915365415 (9-18h)<br/>• Grúa/asistencia: 915 555 555"},
+      {h:"Locución derivación", b:"De acuerdo, ¿puede indicarme su nombre para dirigirme a usted por favor? Don/Doña [nombre], está usted hablando con el departamento especialista en lunas. Le derivo al área encargada de este tipo de gestiones donde mis compañeros le ayudarán. Gracias por llamar. Que tenga un buen día/tarde."}
+    ],
+    checklist: [
+      "Saludo oficial con nombre y apellido",
+      "Preguntar motivo de la llamada",
+      "Verificar si habla el asegurado",
+      "Derivar si no es tema de lunas"
+    ],
+    decisions:[
+      {k:"motivo_lunas", t:"SÍ es por lunas", next:"verificacion"},
+      {k:"motivo_otros", t:"NO es por lunas", next:"derivacion"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id: "derivacion",
+    title: "Derivación",
+    subtitle: "Redirigir a departamento correspondiente",
+    locucion: "",
+    acc: [
+      {h:"Tipificación", b:"Cerrar la llamada como 'LLAMADA BASURA' según tipo:<br/>1. Solicitud de Grúa/Asistencia<br/>2. Siniestro no relacionado con lunas<br/>3. Gestión de póliza<br/>4. Gestión de parte existente<br/>5. Gestión de cita existente<br/>6. Consultas desde taller"},
+      {h:"Finalización", b:"Dar número correspondiente y despedir cordialmente."}
+    ],
+    checklist: [
+      "Tipificar correctamente como llamada basura",
+      "Proporcionar número de contacto adecuado",
+      "Despedida cordial"
+    ],
+    decisions:[
+      {k:"volver_inicio", t:"Volver al inicio", next:"saludo"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id: "verificacion",
+    title: "Verificación asegurado",
+    subtitle: "Confirmar identidad y datos del asegurado",
+    locucion: "¿Puede indicarme su nombre y apellido para dirigirme a usted? ¿Y su número telefónico por si se corta la llamada?... ¿Puede indicarme si es usted el tomador de la póliza?",
+    acc: [
+      {h:"Si NO es el asegurado", b:"Preguntar relación con el asegurado. Si llama el taller, indicar que solo podemos proceder si hablamos directamente con el asegurado desde el teléfono registrado en su póliza. Tipificar como 'CARGLASS DERIVACIÓN'."},
+      {h:"Si ES el asegurado", b:"Solicitar matrícula y comprobar tipo de póliza y que esté en vigor."},
+      {h:"Datos a solicitar", b:"Nombre y apellidos, NIF, tercer dato (matrícula, fecha nacimiento, dirección completa). Si es mediador: nombre, código de mediador/colectivo, CIF o clave DGS."}
+    ],
+    checklist: [
+      "Confirmar que habla el asegurado",
+      "Solicitar nombre, apellidos y teléfono",
+      "Preguntar si es tomador de la póliza",
+      "Tomar matrícula para verificar póliza"
+    ],
+    decisions:[
+      {k:"es_asegurado", t:"Es el asegurado", next:"verificar_poliza"},
+      {k:"no_asegurado", t:"No es el asegurado", next:"no_asegurado"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id:"no_asegurado",
+    title:"No es el asegurado",
+    subtitle:"Gestionar llamada de terceros",
+    locucion:"",
+    acc:[
+      {h:"Procedimiento", b:"Solicitar:<br/>1. Nombre y apellidos del asegurado y NIF<br/>2. Tercer dato (matrícula, fecha nacimiento, dirección completa)<br/>3. Nombre, apellidos y DNI del interlocutor<br/>4. Relación con el asegurado<br/>5. Confirmar autorización del asegurado"},
+      {h:"Si mediador", b:"Solicitar además: nombre, código de mediador/colectivo, CIF o clave DGS."},
+      {h:"Si no tiene autorización", b:"No proceder con la gestión. Solicitar que llame el asegurado."}
+    ],
+    checklist: [
+      "Recoger todos los datos requeridos",
+      "Confirmar autorización del asegurado",
+      "Verificar identidad del interlocutor"
+    ],
+    decisions:[
+      {k:"con_autorizacion", t:"Con autorización", next:"verificar_poliza"},
+      {k:"sin_autorizacion", t:"Sin autorización", next:"finalizar"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id: "verificar_poliza",
+    title: "Verificar póliza",
+    subtitle: "Estado y cobertura de lunas",
+    locucion: "",
+    acc: [
+      {h:"Estado", b:"Debe ser 'EN VIGOR'. Verificar fecha de expiración."},
+      {h:"Cobertura", b:"Todos los productos cubren lunas EXCEPTO 'TERCEROS'. Consultar anexo tipos de póliza."},
+      {h:"Confirmar vehículo", b:"Confirmar marca y modelo del coche con el cliente."},
+      {h:"Si NO está cubierto", b:"Explicar motivo. Derivar a *30915365415 (9-18h). Cualificar cierre como 'Sin cobertura'."}
+    ],
+    checklist: [
+      "Verificar póliza en vigor",
+      "Confirmar que cubre lunas (excepto TERCEROS)",
+      "Tomar marca y modelo del vehículo",
+      "Derivar si no hay cobertura"
+    ],
+    decisions:[
+      {k:"cobertura_si", t:"SÍ tiene cobertura", next:"lugar_reparacion"},
+      {k:"cobertura_no", t:"NO tiene cobertura", next:"sin_cobertura"}
+    ],
+    needsPolicyCheck: true
+  },
+
+  {
+    id:"sin_cobertura",
+    title:"Sin cobertura",
+    subtitle:"Explicación y derivación",
+    locucion:"",
+    acc:[
+      {h:"Qué decir", b:"Explicar claramente por qué no está cubierto según su tipo de póliza (TERCEROS no incluye lunas). Derivar al departamento de pólizas si tiene otras gestiones."},
+      {h:"Derivación", b:"*30915365415 / horario de 9 a 18"},
+      {h:"Cierre", b:"Tipificar como 'LLAMADA BASURA - Sin cobertura de lunas'"}
+    ],
+    checklist: [
+      "Explicar motivo de no cobertura",
+      "Ofrecer derivación correcta",
+      "Tipificar correctamente el cierre"
+    ],
+    decisions:[
+      {k:"finalizar", t:"Finalizar llamada", next:"cierre"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id: "lugar_reparacion",
+    title: "Lugar de reparación",
+    subtitle: "Código postal y selección de taller",
+    locucion: "¿Me puede indicar el código postal donde desea reparar su vehículo?",
+    acc:[
+      {h:"Solicitar código postal", b:"Utilizar buscador taller en herramienta de parte + buscador UNIDAD MÓVIL."},
+      {h:"Zonas de influencia", b:"Determinar según código postal:<br/>1. Zona influencia Aurgi/MT<br/>2. Zona influencia Unidad Móvil<br/>3. Zona no influencia"},
+      {h:"Ventajas Aurgi/MT", b:"- Cita con fecha cerrada<br/>- Preferencia en el taller<br/>- No necesita realizar más gestiones administrativas"}
+    ],
+    checklist: [
+      "Solicitar código postal actual",
+      "Usar buscador de talleres",
+      "Determinar zona de influencia",
+      "Explicar ventajas de Aurgi/MT si aplica"
+    ],
+    decisions:[
+      {k:"zona_aurgi", t:"Zona Aurgi/MT", next:"taller_aurgi"},
+      {k:"zona_um", t:"Zona Unidad Móvil", next:"unidad_movil"},
+      {k:"zona_no", t:"Zona no influencia", next:"taller_concertados"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id:"unidad_movil",
+    title:"Unidad Móvil",
+    subtitle:"Servicio a domicilio",
+    locucion:"En este punto debemos informarle de las ventajas y comodidad de la nueva Unidad móvil puesta a disposición de nuestros mutualistas.",
+    acc:[
+      {h:"Ventajas", b:"Comodidad: no necesita trasladarse al taller. Rapidez: tiempos de espera reducidos gracias a la planificación estructurada. Seguridad: recambios validados, operarios especializados y entornos controlados."},
+      {h:"Condiciones del servicio", b:"• Citas programadas con al menos 48 horas de anticipación<br/>• Cambios de todo tipo de cristales, excepto ADAS<br/>• Reparaciones de parabrisas<br/>• Si acepta, cerrar como 'Aceptado Unidad Móvil'"},
+      {h:"Exclusiones UM", b:"Opel Zafira (cristal panorámico), C8/Phedra/807/Ulissee, Citroën C4 Grand Picasso, Ford S-Max"}
+    ],
+    checklist: [
+      "Informar ventajas de Unidad Móvil",
+      "Confirmar que no tiene ADAS",
+      "Verificar que el modelo no está excluido",
+      "Programar con 48h anticipación"
+    ],
+    decisions:[
+      {k:"acepta_um", t:"Acepta Unidad Móvil", next:"tipo_luna"},
+      {k:"no_um", t:"No quiere UM", next:"taller_prioridad"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id:"taller_aurgi",
+    title:"Taller Aurgi/MT",
+    subtitle:"Talleres propios - Máxima prioridad",
+    locucion:"",
+    acc:[
+      {h:"Ventajas a explicar", b:"- CITA CON FECHA CERRADA<br/>- PREFERENCIA EN EL TALLER<br/>- NO NECESITA REALIZAR MÁS GESTIONES ADMINISTRATIVAS"},
+      {h:"Si cliente quiere otro taller", b:"Comprobar si es CONCERTADO o NO. Si el asegurado dice explícitamente que quiere ir a un taller del servicio oficial, derivar al equipo especialista carrocero (siempre que no tenga cita en menos de 5 días)."}
+    ],
+    checklist: [
+      "Explicar las 3 ventajas de Aurgi/MT",
+      "Si cliente quiere otro taller, verificar si es concertado",
+      "Derivar a carrocero si quiere servicio oficial"
+    ],
+    decisions:[
+      {k:"acepta_aurgi", t:"Acepta Aurgi/MT", next:"tipo_luna"},
+      {k:"otro_taller", t:"Quiere otro taller", next:"verificar_concertado"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id:"taller_concertados",
+    title:"Talleres concertados",
+    subtitle:"Ralarsa / Glassdrive / Glasstalleres",
+    locucion:"",
+    acc:[
+      {h:"Informar al cliente", b:"Tenemos talleres especialistas de lunas que trabajan en su localidad. Explicar ventajas de los talleres concertados."},
+      {h:"Si cliente prefiere otra opción", b:"Comprobar si es CONCERTADO o NO. Derivar al equipo especialista carrocero para talleres concertados. Actualizado 10-10-2025"},
+      {h:"Apertura de parte", b:"Para NO CONCERTADO: explicar procedimiento completo."}
+    ],
+    checklist: [
+      "Ofrecer talleres concertados disponibles",
+      "Explicar ventajas",
+      "Verificar si taller elegido es concertado",
+      "Derivar a carrocero si es concertado"
+    ],
+    decisions:[
+      {k:"acepta_concertado", t:"Acepta taller concertado", next:"tipo_luna"},
+      {k:"no_concertado", t:"Quiere taller NO concertado", next:"no_concertado_info"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id:"verificar_concertado",
+    title:"Verificar taller",
+    subtitle:"¿Es concertado o no concertado?",
+    locucion:"",
+    acc:[
+      {h:"Consultar en herramienta", b:"Verificar en el sistema si el taller que indica el cliente está en la red de concertados."},
+      {h:"Si es CONCERTADO", b:"Derivar al equipo especialista carrocero (agentes especialistas). Nuevo a partir del 19/11."},
+      {h:"Si es NO CONCERTADO", b:"Explicar procedimiento completo para talleres no concertados."},
+      {h:"Carglass", b:"A partir del 21/04, CARGLASS pasa a taller NO CONCERTADO. NO se deriva a Carrocero."}
+    ],
+    checklist: [
+      "Verificar en sistema si el taller es concertado",
+      "Derivar a carrocero si es concertado",
+      "Recordar que Carglass es no concertado desde 21/04"
+    ],
+    decisions:[
+      {k:"es_concertado", t:"Sí, es concertado", next:"derivar_carrocero"},
+      {k:"no_concert", t:"No, es no concertado", next:"no_concertado_info"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id:"no_concertado_info",
+    title:"Taller NO CONCERTADO",
+    subtitle:"Procedimiento completo",
+    locucion:"Queremos recordarle que acudir a un taller no concertado supone...",
+    acc:[
+      {h:"Diferencias principales", b:"DEMORAS: Se requiere solicitud a MUTUA de un perito presencial antes de comenzar la reparación, y no le podemos aportar claridad sobre la fecha de reparación.<br/>IMPACTO ECONÓMICO: Puede enfrentarse a diferencias económicas entre lo facturado por el taller y la cantidad reembolsada por MUTUA (peritado)."},
+      {h:"Procedimiento completo (8 pasos)", b:"1) Apertura de parte (en esta llamada)<br/>2) Solicitud de presupuesto al taller<br/>3) Solicitud de perito a Mutua (gestionavisos@mutua.es)<br/>4) Envío del presupuesto e información del taller a Mutua<br/>5) Acude el perito a tasar (no tienen visitas diarias)<br/>6) Peritación del siniestro y autorización<br/>7) Reparación por el taller<br/>8) Asegurado debe abonar por adelantado y solicitar reembolso (atslunas@mutua.es)"},
+      {h:"Intento de cierre", b:"Ofrecer cupón de 50€ REGALO SÓLO CARGLASS (desactivado por ahora) para compensar molestias."}
+    ],
+    checklist: [
+      "Explicar demoras e impacto económico",
+      "Detallar los 8 pasos del proceso",
+      "Ofrecer cupón de 50€ si procede",
+      "Intentar reconducir a taller concertado"
+    ],
+    decisions:[
+      {k:"acepta_proceso", t:"Acepta proceso no concertado", next:"abrir_parte"},
+      {k:"prefiere_concertado", t:"Prefiere taller concertado", next:"taller_prioridad"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id:"derivar_carrocero",
+    title:"Derivación a Carrocero",
+    subtitle:"Equipo especialista",
+    locucion:"",
+    acc:[
+      {h:"Condición especial", b:"Asegurado con daños en la carrocería que quiera ir a carrocero o servicio oficial alegando este motivo."},
+      {h:"Comprobaciones obligatorias", b:"1. Verificar que tiene parte abierto de carrocería<br/>2. Comprobar si es concertado / no concertado"},
+      {h:"Procedimiento", b:"SI tiene parte abierto: Abrir parte, cierre tipificación 'YA EN EL TALLER'<br/>NO tiene parte abierto: Derivar, cierre tipificación 'llamada basura parte'"}
+    ],
+    checklist: [
+      "Verificar si tiene parte abierto de carrocería",
+      "Comprobar si el taller es concertado",
+      "Tipificar correctamente el cierre"
+    ],
+    decisions:[
+      {k:"tiene_parte", t:"Sí tiene parte", next:"abrir_parte"},
+      {k:"no_parte", t:"No tiene parte", next:"finalizar"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id:"tipo_luna",
+    title:"Identificar luna dañada",
+    subtitle:"Tipo de cristal y lado afectado",
+    locucion:"",
+    acc:[
+      {h:"Parabrisas", b:"¿Es la luna parabrisas, la delantera que viene con los limpia?<br/>• Daño > moneda de 2€ → SUSTITUCIÓN<br/>• En campo de visión del conductor → SUSTITUCIÓN<br/>• < 2€ y fuera campo visión → REPARACIÓN<br/>OBLIGATORIO confirmar ADAS para incluir tiempo de trabajo"},
+      {h:"Tipos de lunas", b:"• DESCENDENTE: sube y baja con la puerta<br/>• FIJO: no baja, va asociado a la puerta<br/>• COSTADO: luna pequeña en carrocería<br/>• LUNETA: luna trasera única con maletero"},
+      {h:"Importante", b:"• Reparaciones: queda marca (informar al cliente)<br/>• Rotura/picotazo se repara, ralladura NO<br/>• REPARACIONES NO cuentan como parte<br/>• SUSTITUCIÓN sí cuenta como parte"}
+    ],
+    checklist: [
+      "Identificar tipo exacto de luna",
+      "Determinar reparación vs sustitución",
+      "Confirmar ADAS si es parabrisas",
+      "Informar si quedará marca en reparación"
+    ],
+    decisions:[
+      {k:"reparacion", t:"Reparación", next:"gestionar_reparacion"},
+      {k:"sustitucion", t:"Sustitución", next:"gestionar_sustitucion"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id:"gestionar_reparacion",
+    title:"Gestión reparación",
+    subtitle:"Buscar hueco en planificador",
+    locucion:"",
+    acc:[
+      {h:"TPV / Planificador", b:"Ubicar el hueco más próximo en el planificador. Para sustitución se hace encargo del material y se gestiona cita en 24 horas."},
+      {h:"Preguntar disponibilidad", b:"¿Qué día y hora tendría disponibilidad para cerrar la cita en el taller acordado?"},
+      {h:"Si no hay disponibilidad", b:"Hacer al cliente propuestas de huecos libres. Continuar una vez acordada cita."}
+    ],
+    checklist: [
+      "Buscar hueco en planificador",
+      "Preguntar disponibilidad del cliente",
+      "Proponer alternativas si no hay hueco",
+      "Agendar cita y grabar presupuesto en TPV"
+    ],
+    decisions:[
+      {k:"cita_agendada", t:"Cita agendada", next:"confirmacion"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id:"gestionar_sustitucion",
+    title:"Gestión sustitución",
+    subtitle:"Pedido material y ADAS",
+    locucion:"",
+    acc:[
+      {h:"ADAS y sensor de lluvia", b:"Confirmar si tiene ADAS (¿su coche corrige dirección si se desvía de carril?)<br/>Confirmar sensor de lluvia (¿limpiaparabrisas se activan automáticamente?)<br/>Si SÍ tiene ADAS: 'Perfecto. Incluiremos el calibrado dentro de la sustitución'<br/>Si NO tiene ADAS: 'Perfecto. No existe necesidad de calibración'"},
+      {h:"TPV - Aurgi", b:"Seguir procedimiento en TPV: seleccionar centro, añadir cristal, molduras y sensores, añadir mano de obra, aceptar presupuesto, crear pedido."},
+      {h:"Unidad Móvil en TPV", b:"Para UM: hacer pedido en taller 340 TPV y asociar zona correcta (341/342/343/344/345/346)"}
+    ],
+    checklist: [
+      "Confirmar ADAS y sensor de lluvia",
+      "Seguir procedimiento TPV completo",
+      "Para UM: asociar zona correcta",
+      "Incluir calibrado si tiene ADAS"
+    ],
+    decisions:[
+      {k:"material_pedido", t:"Material pedido", next:"agendar_cita"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id:"agendar_cita",
+    title:"Agendar cita",
+    subtitle:"Planificador de horarios",
+    locucion:"",
+    acc:[
+      {h:"Planificador", b:"Campos obligatorios marcados con *. Para citas desde presupuesto TPV ya están cumplimentados."},
+      {h:"Franjas de color", b:"• VERDES: mecánico disponible para trabajos<br/>• ROSA: tiempo no disponible (en mostrador)<br/>• Al colocar sobre hueco con coche: nº cita, matrícula y franja horaria"},
+      {h:"Normas planificación", b:"• No solapar servicios<br/>• No 'cortar citas' con otro vehículo entre medias<br/>• No pasar cita al día siguiente sin notificación y conformidad<br/>• Siempre notificar por correo al centro si se modifica/elimina cita"}
+    ],
+    checklist: [
+      "Seleccionar día y hora adecuados",
+      "Respetar franjas de disponibilidad",
+      "Seguir normas de planificación",
+      "Notificar cambios al centro"
+    ],
+    decisions:[
+      {k:"cita_programada", t:"Cita programada", next:"confirmacion"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id:"abrir_parte",
+    title:"Apertura de parte",
+    subtitle:"No concertado / Taller libre",
+    locucion:"",
+    acc:[
+      {h:"Taller libre", b:"Abrir parte e indicar que debe solicitar perito, remitiendo la llamada a siniestros. Indicar que el trámite es engorroso y lo gestionará el cliente."},
+      {h:"No concertado", b:"Explicar diferencias entre concertados y no concertados. NO derivar a Carrocero."},
+      {h:"Datos requeridos", b:"Si es el asegurado: nombre, apellidos, NIF + tercer dato (matrícula, fecha nacimiento, dirección)<br/>Si no es el asegurado: datos del asegurado + datos del interlocutor + relación + autorización"}
+    ],
+    checklist: [
+      "Recoger todos los datos requeridos",
+      "Abrir parte en el sistema",
+      "Explicar proceso al cliente",
+      "Registrar observaciones"
+    ],
+    decisions:[
+      {k:"parte_abierto", t:"Parte abierto", next:"confirmacion"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id:"confirmacion",
+    title:"Confirmación",
+    subtitle:"Envío de cita y cierre",
+    locucion:"Gracias por llamar a MM, buenos días/tardes. A continuación, recibirá un resumen de su cita en el taller, cualquier consulta quedamos a su disposición.",
+    acc:[
+      {h:"Salesforce", b:"Desde finales de noviembre 2025 se utiliza panel específico en Salesforce para documentar y generar casos, comunicar al taller de manera estructurada."},
+      {h:"Envío de cita", b:"Enviar cita al cliente a su correo y al taller correspondiente. Mantener histórico completo."},
+      {h:"Tipificación cierre", b:"Según caso: ACEPTADA, TALLER NO CONCERTADO – DERIVACIÓN, RALARSA – DERIVACIÓN, ACEPTADA – UNIDAD MÓVIL, etc."}
+    ],
+    checklist: [
+      "Enviar cita por correo al cliente",
+      "Comunicar al taller mediante Salesforce",
+      "Tipificar correctamente el cierre",
+      "Registrar en sistema"
+    ],
+    decisions:[
+      {k:"cierre_ok", t:"Cierre completado", next:"cierre"}
+    ],
+    needsPolicyCheck: false
+  },
+
+  {
+    id:"cierre",
+    title:"Cierre llamada",
+    subtitle:"Despedida y registro final",
+    locucion:"",
+    acc:[
+      {h:"Incidencia", b:"Si durante revisión hay incidencia con proveedor, recambio o proceso logístico, gestionar mediante procedimiento específico separado (no parte del flujo de llamada)."},
+      {h:"Tipologías de cierre", b:"1. ACEPTADA (cita en Aurgi/MT)<br/>2. TALLER NO CONCERTADO – DERIVACIÓN<br/>3. RALARSA – DERIVACIÓN<br/>4. ACEPTADA – UNIDAD MÓVIL<br/>5-11. LLAMADA BASURA (varios tipos)<br/>12-14. DERIVACIONES específicas<br/>15-19. Otros cierres especiales"},
+      {h:"Generalidades", b:"• Citas viernes → lunes tarde o martes<br/>• Furgonetas: siempre pedir foto (excepto parabrisas)<br/>• Cambio 2 cristales: obligatorio llevar denuncia<br/>• No dar información sobre estado de póliza o partes abiertos"}
+    ],
+    checklist: [
+      "Verificar tipificación correcta",
+      "Registrar observaciones finales",
+      "Confirmar envío de documentación",
+      "Despedida cordial"
+    ],
+    decisions:[],
+    needsPolicyCheck: false
+  }
+];
+
+/* ---------- utilidades ---------- */
+const timelineEl = document.getElementById('timeline');
+const detailCard = document.getElementById('detailCard');
+const detailTitle = document.getElementById('detailTitle');
+const detailSubtitle = document.getElementById('detailSubtitle');
+const accordion = document.getElementById('accordion');
+const locucionBox = document.getElementById('locucionBox');
+const decisionRow = document.getElementById('decisionRow');
+const decisionChips = document.getElementById('decisionChips');
+const detailChecklist = document.getElementById('detailChecklist');
+const checklistItemsEl = document.getElementById('checklistItems');
+const checklistProgressEl = document.getElementById('checklistProgress');
+const nextBtn = document.getElementById('nextBtn');
+const policyCheck = document.getElementById('policyCheck');
+const verifyPolicyBtn = document.getElementById('verifyPolicyBtn');
+const policyMessage = document.getElementById('policyMessage');
+let currentStepId = '';
+
+function clearChildren(el){ while(el.firstChild) el.removeChild(el.firstChild); }
+function keyFor(stepId, idx){ return `lunas_chk_${stepId}_${idx}`; }
+function getStepIndex(id){ return STEPS.findIndex(s=>s.id===id); }
+
+/* ---------- render timeline ---------- */
+STEPS.forEach((s, idx)=>{
+  const node = document.createElement('div');
+  node.className = 'node';
+  node.setAttribute('data-id', s.id);
+  node.innerHTML = `<div class="num">${idx+1}</div><h3>${s.title}</h3><p>${s.subtitle}</p>`;
+  node.addEventListener('click', ()=> showDetail(s.id));
+  timelineEl.appendChild(node);
+});
+
+/* ---------- detail rendering (con checklist) ---------- */
+function showDetail(id){
+  const step = STEPS.find(x=>x.id===id);
+  if(!step) return;
+  
+  currentStepId = id;
+  detailCard.style.display='block';
+  detailTitle.textContent = step.title;
+  detailSubtitle.textContent = step.subtitle || '';
+
+  // Mostrar/ocultar verificación de póliza según sea necesario
+  if (step.needsPolicyCheck) {
+    policyCheck.style.display = 'block';
+    // Resetear checkboxes y mensaje
+    document.getElementById('policyActive').checked = false;
+    document.getElementById('policyCoversGlass').checked = false;
+    policyMessage.style.display = 'none';
+  } else {
+    policyCheck.style.display = 'none';
+  }
+
+  // locución
+  if(step.locucion && step.locucion.trim().length){
+    locucionBox.style.display='block';
+    locucionBox.innerHTML = `${step.locucion}
+      <div style="margin-top:8px"><button class="btn" onclick="copyText('${escapeForCopy(step.locucion)}')">Copiar locución</button></div>`;
+  } else {
+    locucionBox.style.display='none';
+    locucionBox.textContent = '';
+  }
+
+  // acordeón
+  clearChildren(accordion);
+  step.acc.forEach((a)=>{
+    const item = document.createElement('div'); item.className='acc-item';
+    const h = document.createElement('h4'); h.innerHTML = `<span>${a.h}</span><span style="color:var(--muted);font-size:13px">Ver</span>`;
+    const body = document.createElement('div'); body.className='acc-body'; body.innerHTML = a.b.replaceAll('\n','<br/>');
+    h.addEventListener('click', ()=> { body.style.display = body.style.display === 'block' ? 'none' : 'block'; });
+    item.appendChild(h); item.appendChild(body); accordion.appendChild(item);
+  });
+
+  // checklist del paso
+  renderChecklist(step);
+
+  // decisiones
+  clearChildren(decisionChips);
+  if(step.decisions && step.decisions.length){
+    decisionRow.style.display='block';
+    step.decisions.forEach(d=>{
+      const btn = document.createElement('button'); btn.className='chip btn secondary'; btn.textContent = d.t;
+      btn.addEventListener('click', ()=> jumpTo(d.next));
+      decisionChips.appendChild(btn);
+    });
+  } else {
+    decisionRow.style.display='none';
+  }
+
+  // botón siguiente (avanza al siguiente en orden, sin tocar los chips)
+  nextBtn.onclick = ()=>{
+    const idx = getStepIndex(step.id);
+    const next = STEPS[idx+1];
+    if(next) jumpTo(next.id);
+  };
+
+  // resaltar nodo
+  const node = document.querySelector(`.node[data-id='${id}']`);
+  if(node){
+    node.scrollIntoView({behavior:'smooth', inline:'center'});
+    node.style.transition='transform .12s'; node.style.transform='scale(1.03)';
+    setTimeout(()=> node.style.transform='scale(1)',220);
+  }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function renderChecklist(step){
+  if(!step.checklist || !step.checklist.length){
+    detailChecklist.style.display='none';
+    return;
+  }
+  detailChecklist.style.display='block';
+  clearChildren(checklistItemsEl);
+
+  step.checklist.forEach((txt, idx)=>{
+    const id = keyFor(step.id, idx);
+    const checked = sessionStorage.getItem(id) === 'true';
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = checked;
+    input.addEventListener('change', ()=> {
+      sessionStorage.setItem(id, String(input.checked));
+      updateChecklistProgress(step);
+    });
+    label.appendChild(input);
+    label.appendChild(document.createTextNode(' ' + txt));
+    checklistItemsEl.appendChild(label);
+  });
+
+  updateChecklistProgress(step);
+}
+
+function updateChecklistProgress(step){
+  const total = step.checklist.length;
+  const done = step.checklist.filter((_, idx)=> sessionStorage.getItem(keyFor(step.id, idx)) === 'true').length;
+  checklistProgressEl.textContent = `Progreso: ${done}/${total} ítems completados`;
+}
+
+/* ---------- verificación de póliza ---------- */
+verifyPolicyBtn.addEventListener('click', () => {
+  const isPolicyActive = document.getElementById('policyActive').checked;
+  const isPolicyCoversGlass = document.getElementById('policyCoversGlass').checked;
+
+  if (isPolicyActive && isPolicyCoversGlass) {
+    policyMessage.style.display = 'none';
+    jumpTo("lugar_reparacion");
+  } else {
+    policyMessage.style.display = 'block';
+    policyMessage.textContent = "La póliza no cumple con los requisitos. Redirigiendo a 'Sin cobertura'.";
+    setTimeout(() => {
+      jumpTo("sin_cobertura");
+    }, 1200);
+  }
+});
+
+/* ---------- navegación ---------- */
+function escapeForCopy(s){
+  return s.replace(/'/g,"\\'").replace(/"/g,'\\"').replace(/\n/g,'\\n');
+}
+
+function jumpTo(stepId){
+  showDetail(stepId);
+}
+
+/* ---------- Zonas Unidad Móvil ---------- */
+function showZonesModal() {
+  const zonesContent = `
+    <div style="max-height:70vh; overflow-y:auto">
+      <h4>Zonas de influencia según procedimiento</h4>
+      
+      <div class="note" style="margin-bottom:15px">
+        <strong>Recordatorio:</strong> Para Unidad Móvil se requiere:<br/>
+        1. Código postal en zona de influencia UM<br/>
+        2. Parabrisas SIN sistemas ADAS<br/>
+        3. Ubicación adecuada (garaje, parcela privada, espacio cubierto)<br/>
+        4. SÍ puede tener sensor de lluvia
+      </div>
+      
+      <table class="zones-table">
+        <tr class="zone-header">
+          <td colspan="2"><strong>ZONA INFLUENCIA UNIDAD MÓVIL</strong></td>
+        </tr>
+        <tr>
+          <td colspan="2">
+            • Citas programadas con al menos 48 horas de anticipación<br/>
+            • Cambios de todo tipo de cristales, excepto ADAS<br/>
+            • Reparaciones de parabrisas<br/>
+            • Si acepta, cerrar como "Aceptado Unidad Móvil"
+          </td>
+        </tr>
+        
+        <tr class="zone-header">
+          <td colspan="2"><strong>ZONA INFLUENCIA AURGI / MT</strong></td>
+        </tr>
+        <tr>
+          <td colspan="2">
+            <strong>3 VENTAJAS a explicar:</strong><br/>
+            1. CITA CON FECHA CERRADA<br/>
+            2. PREFERENCIA EN EL TALLER<br/>
+            3. NO NECESITA REALIZAR MÁS GESTIONES ADMINISTRATIVAS
+          </td>
+        </tr>
+        
+        <tr class="zone-header">
+          <td colspan="2"><strong>ZONA NO INFLUENCIA</strong></td>
+        </tr>
+        <tr>
+          <td colspan="2">
+            • Talleres Balarsa / Glassdrive / Glasstalleres<br/>
+            • Debemos informar que tenemos talleres especialistas de lunas que trabajan en su localidad<br/>
+            • Si cliente quiere otro taller: COMPROBAR SI ES CONCERTADO O NO
+          </td>
+        </tr>
+      </table>
+      
+      <div class="note" style="margin-top:15px">
+        <strong>Exclusiones Unidad Móvil:</strong><br/>
+        • Opel Zafira (cristal panorámico)<br/>
+        • C8 / Phedra/ 807 / Ulissee / (Citroën, Peugeot, Fiat, Lancia)<br/>
+        • Citroën C4 Grand Picasso<br/>
+        • Ford S-Max
+      </div>
+    </div>
+  `;
+  
+  openModal('Zonas de Influencia - Unidad Móvil y Talleres', zonesContent);
+}
+
+/* ---------- Tipos de Póliza ---------- */
+function showPolicyTypes() {
+  const policyContent = `
+    <div style="max-height:70vh; overflow-y:auto">
+      <h4>Tipos de Póliza y Coberturas</h4>
+      
+      <table class="zones-table">
+        <tr class="zone-header">
+          <td colspan="2"><strong>COBERTURA DE LUNAS</strong></td>
+        </tr>
+        <tr>
+          <td colspan="2">
+            <strong>TODOS los productos cubren lunas EXCEPTO:</strong><br/>
+            • <strong>TERCEROS</strong> (verificar siempre)<br/>
+            • Consultar anexo tipos de póliza para confirmación
+          </td>
+        </tr>
+        
+        <tr class="zone-header">
+          <td colspan="2"><strong>SINIESTROS ESPECIALES</strong></td>
+        </tr>
+        <tr>
+          <td colspan="2">
+            <strong>Particulares que deben devolverse al CC de MM para su tramitación:</strong><br/>
+            • Atropello<br/>
+            • Pedrisco + inundación
+          </td>
+        </tr>
+        
+        <tr class="zone-header">
+          <td colspan="2"><strong>TECHO SOLAR</strong></td>
+        </tr>
+        <tr>
+          <td>ECI</td>
+          <td>Cubren techo solar</td>
+        </tr>
+        <tr>
+          <td>MUTUA</td>
+          <td>NO cubren techo solar</td>
+        </tr>
+        
+        <tr class="zone-header">
+          <td colspan="2"><strong>INFORMACIÓN NO PROPORCIONADA AL CLIENTE</strong></td>
+        </tr>
+        <tr>
+          <td colspan="2">
+            • No damos información sobre estado de póliza<br/>
+            • No informamos sobre partes abiertos<br/>
+            • Para esta información derivar al teléfono correspondiente<br/>
+            • En MUTUA no tenemos seguro que cubra objetos robados
+          </td>
+        </tr>
+      </table>
+    </div>
+  `;
+  
+  openModal('Tipos de Póliza y Coberturas', policyContent);
+}
+
+/* ---------- botones secundarios y modales ---------- */
+const modal = document.getElementById('modal');
+const modalTitle = document.getElementById('modalTitle');
+const modalContent = document.getElementById('modalContent');
+
+function openModal(title, html){
+  modalTitle.textContent = title;
+  modalContent.innerHTML = html;
+  modal.style.display='flex';
+}
+function closeModal(){ modal.style.display='none'; }
+
+// Agregar event listeners para los nuevos botones
+document.getElementById('openZones').addEventListener('click', showZonesModal);
+document.getElementById('showZones').addEventListener('click', showZonesModal);
+document.getElementById('showPolicyTypes').addEventListener('click', showPolicyTypes);
+
+document.getElementById('openChecklist').addEventListener('click', ()=>{
+  openModal('Checklist completo - Apertura de parte', `
+    <ol>
+      <li>Confirmar que habla el asegurado o tiene autorización expresa</li>
+      <li>Tomar datos: nombre, NIF, matrícula, código postal actual, teléfono</li>
+      <li>Comprobar póliza en vigor y cobertura (excepto TERCEROS)</li>
+      <li>Identificar tipo de luna y gravedad (reparación/sustitución)</li>
+      <li>Verificar ADAS y sensor de lluvia si es parabrisas</li>
+      <li>Determinar zona de influencia y ofrecer opciones adecuadas</li>
+      <li>Para no concertado: explicar los 8 pasos del proceso</li>
+      <li>Agendar cita o abrir parte según corresponda</li>
+      <li>Enviar confirmación al cliente y comunicación al taller</li>
+      <li>Tipificar correctamente el cierre de la llamada</li>
+    </ol>
+    <p class="note"><strong>Recordatorios importantes:</strong><br/>
+    • Plazo para comunicar siniestro: 7 días<br/>
+    • En caso de robo: pedir denuncia a Guardia Civil/Policía<br/>
+    • Furgonetas: siempre pedir foto (excepto parabrisas)<br/>
+    • Cambio de 2 cristales: obligatorio llevar denuncia<br/>
+    • Citas viernes: programar para lunes tarde o martes</p>
+  `);
+});
+
+document.getElementById('openFlow').addEventListener('click', ()=> {
+  let html = '<h4>Flujo completo del procedimiento</h4><ol>';
+  STEPS.forEach(s=> html += `<li><strong>${s.title}</strong> — ${s.subtitle}</li>`);
+  html += '</ol>';
+  openModal('Flujo completo del procedimiento', html);
+});
+
+document.getElementById('copySummaryBtn').addEventListener('click', ()=>{
+  const stepTitle = document.getElementById('detailTitle').textContent;
+  const stepSubtitle = document.getElementById('detailSubtitle').textContent;
+  const accBodies = Array.from(document.querySelectorAll('.acc-body')).map(b=> b.innerText).filter(Boolean).join('\n\n');
+  const checks = Array.from(document.querySelectorAll('#checklistItems label')).map(l=> {
+    const cb = l.querySelector('input[type=checkbox]');
+    return `${cb.checked ? '[x]' : '[ ]'} ${l.innerText.trim()}`;
+  }).join('\n');
+  const t = `${stepTitle}\n${stepSubtitle}\n\n${accBodies}\n\nChecklist:\n${checks}`;
+  copyText(t);
+  alert('Resumen + checklist copiados al portapapeles.');
+});
+
+document.getElementById('printBtn').addEventListener('click', ()=> window.print());
+
+document.getElementById('showLocutions').addEventListener('click', ()=> {
+  let html = '<h4>Locuciones oficiales según procedimiento</h4><ul>';
+  html += `<li><strong>Saludo inicial:</strong> ${STEPS.find(s=>s.id==='saludo').locucion}</li>`;
+  html += `<li><strong>Derivación no lunas:</strong> De acuerdo, ¿puede indicarme su nombre para dirigirme a usted por favor? Don/Doña [nombre], está usted hablando con el departamento especialista en lunas. Le derivo al área encargada de este tipo de gestiones donde mis compañeros le ayudarán. Gracias por llamar. Que tenga un buen día/tarde.</li>`;
+  html += `<li><strong>Verificación asegurado:</strong> ${STEPS.find(s=>s.id==='verificacion').locucion}</li>`;
+  html += `<li><strong>Lugar reparación:</strong> ${STEPS.find(s=>s.id==='lugar_reparacion').locucion}</li>`;
+  html += `<li><strong>Unidad Móvil:</strong> ${STEPS.find(s=>s.id==='unidad_movil').locucion}</li>`;
+  html += `<li><strong>No concertado:</strong> ${STEPS.find(s=>s.id==='no_concertado_info').locucion}</li>`;
+  html += `<li><strong>Confirmación cita:</strong> ${STEPS.find(s=>s.id==='confirmacion').locucion}</li>`;
+  html += '</ul>';
+  openModal('Locuciones oficiales', html);
+});
+
+document.getElementById('exportPDF').addEventListener('click', ()=> {
+  let content = '<h2>Resumen Procedimiento Gestión Llamadas Entrantes</h2>';
+  content += '<p><strong>Mutua Madrileña - Call Center Siniestros Lunas</strong></p>';
+  content += '<p><em>Actualizado 25/11/2025</em></p>';
+  
+  STEPS.forEach(s=>{
+    content += `<h3>${s.title}</h3><p><strong>${s.subtitle}</strong></p>`;
+    if(s.locucion) content += `<p><em>Locución:</em> ${s.locucion}</p>`;
+    if(s.acc?.length){
+      content += '<ul>';
+      s.acc.forEach(a=> content+=`<li><strong>${a.h}:</strong> ${a.b.replace(/<br\/>/g, ' ')}</li>`);
+      content += '</ul>';
+    }
+    if(s.checklist?.length){
+      content += `<p><em>Checklist:</em></p><ul>`;
+      s.checklist.forEach(ci => content += `<li>${ci}</li>`);
+      content += '</ul>';
+    }
+    content += '<hr style="margin:20px 0; border:1px solid #eee"/>';
+  });
+  
+  openModal('Resumen completo para imprimir', content);
+});
+
+document.getElementById('modalCopyBtn').addEventListener('click', ()=>{
+  copyText(document.getElementById('modalContent').innerText);
+  alert('Contenido del modal copiado.');
+});
+
+function copyText(text){
+  navigator.clipboard?.writeText(text).catch(()=> {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); alert('Copiado (fallback)'); }catch(e){ alert('No se pudo copiar automáticamente.'); }
+    ta.remove();
+  });
+}
+
+document.getElementById('modal').addEventListener('click', (ev)=>{
+  if(ev.target === modal) closeModal();
+});
+
+/* ---------- inicial ---------- */
+showDetail('saludo');
+
+/* ---------- scroll lateral suave ---------- */
+timelineEl.addEventListener('wheel', (e)=> { if(Math.abs(e.deltaX) < 1) timelineEl.scrollLeft += e.deltaY; });
+</script>
+</body>
+</html>
